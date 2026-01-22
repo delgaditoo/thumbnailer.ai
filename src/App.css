@@ -1,0 +1,455 @@
+/* src/App.css - REWRITTEN (CENTERED + “GLUED” BOXES, NO CUT-OFF) */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #0a0a0a;
+  color: #f0f0f0;
+  line-height: 1.4;
+  overflow-x: hidden;
+}
+
+/* =========================
+   LAYOUT: GRID (keeps boxes centered + glued)
+   ========================= */
+.app {
+  min-height: 100vh;
+  padding: 20px;
+
+  display: grid;
+  grid-template-columns: minmax(320px, 600px) minmax(260px, 300px);
+  gap: 30px;
+
+  /* keep both boxes as one centered unit */
+  place-content: start center;
+  justify-content: center;
+  align-items: start;
+
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.header {
+  grid-column: 1 / -1;
+  text-align: center;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.header h1 {
+  font-size: 3.2rem;
+  background: linear-gradient(135deg, #ffcc00, #ff9900);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  position: relative;
+  display: inline-block;
+  animation: title-shine 5s ease-in-out infinite;
+}
+
+@keyframes title-shine {
+  0%,
+  70% {
+    filter: brightness(1);
+    text-shadow: 0 0 0 rgba(255, 255, 255, 0);
+  }
+  80% {
+    filter: brightness(1.25);
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+  }
+  100% {
+    filter: brightness(1);
+    text-shadow: 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+/* =========================
+   STRUCTURE BOXES
+   ========================= */
+.structure-box {
+  background: #2a2a2a;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  width: 100%;
+}
+
+/* Left / Main */
+.main-structure {
+  max-width: 600px;
+  min-width: 320px;
+  justify-self: center; /* stay centered in its grid column */
+}
+
+/* Right / Versions */
+.versions-structure {
+  max-width: 300px;
+  min-width: 260px;
+  justify-self: center; /* stay centered in its grid column */
+
+  /* internal layout */
+  height: 70vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* =========================
+   IMAGE SECTION
+   ========================= */
+.image-section {
+  position: relative;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.upload-label {
+  display: block;
+  font-size: 1.1rem;
+  color: #ccc;
+  margin-bottom: 20px;
+  cursor: pointer;
+}
+
+.upload-label input {
+  display: none;
+}
+
+.image-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #1a1a1a;
+  border-radius: 16px;
+  overflow: hidden;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.image-container:hover {
+  transform: none;
+}
+
+.main-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.image-placeholder {
+  color: #666;
+  font-size: 1.1rem;
+  padding: 20px;
+}
+
+.save-icon {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #ffcc00;
+
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 18px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.image-container:hover .save-icon {
+  opacity: 1;
+}
+
+.save-icon:hover {
+  transform: scale(1.08);
+  transition: transform 0.15s ease;
+}
+
+/* =========================
+   PROMPT SECTION
+   ========================= */
+.prompt-section {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.prompt-input {
+  flex: 1;
+  padding: 16px;
+  border: 2px solid #444;
+  border-radius: 12px;
+  background: #1a1a1a;
+  color: #fff;
+  font-size: 1rem;
+  height: 52px;
+  min-width: 0;
+  width: 100%;
+}
+
+.prompt-input:focus {
+  outline: none;
+  border-color: #ffcc00;
+}
+
+.generate-btn {
+  background: linear-gradient(135deg, #ffcc00, #ff9900);
+  color: #000;
+  border: none;
+  padding: 0 24px;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+
+  min-width: 150px;
+  height: 52px;
+
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s;
+
+  flex: 0 0 auto;
+}
+
+.generate-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.generate-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.status {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 0.95rem;
+  color: #88ff88;
+  min-height: 20px;
+}
+
+/* =========================
+   VERSIONS LIST
+   ========================= */
+.versions-structure h2 {
+  font-size: 1.3rem;
+  margin-bottom: 20px;
+  color: #ffcc00;
+  text-align: center;
+}
+
+.versions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  flex: 1;
+  min-height: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  padding-right: 8px;
+  width: 100%;
+
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.versions-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.versions-list::-webkit-scrollbar-track {
+  background: #333;
+  border-radius: 3px;
+}
+
+.versions-list::-webkit-scrollbar-thumb {
+  background: #666;
+  border-radius: 3px;
+}
+
+.version-item {
+  cursor: pointer;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.2s;
+  background: #333;
+
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.version-item:hover {
+  transform: translateY(-2px);
+}
+
+.version-item.selected {
+  border: 3px solid #ffcc00;
+}
+
+.version-thumb-placeholder {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #1a1a1a;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #666;
+  font-size: 0.9rem;
+  min-height: 120px;
+}
+
+.version-thumb-placeholder img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.version-name {
+  padding: 12px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #ccc;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+/* =========================
+   RESPONSIVE: STACKED + CENTERED, NO CUT OFF
+   ========================= */
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: minmax(0, 600px);
+    justify-content: center;
+    gap: 20px;
+    padding: 16px;
+  }
+
+  .header h1 {
+    font-size: 2.4rem;
+  }
+
+  .main-structure,
+  .versions-structure {
+    max-width: 600px;
+    min-width: 0;
+    width: 100%;
+    justify-self: center; /* both centered when stacked */
+  }
+
+  /* prevent "cut out" on mobile: let it size naturally, but limit max height */
+  .versions-structure {
+    height: auto;
+    max-height: 45vh;
+    overflow: hidden;
+  }
+
+  .prompt-section {
+    flex-direction: row;
+    gap: 12px;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  .generate-btn {
+    min-width: 130px;
+  }
+
+  .prompt-input {
+    flex: 1 1 auto;
+  }
+
+  /* versions become horizontal scroller */
+  .versions-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    gap: 12px;
+
+    padding: 0 24px 12px;
+    width: 100%;
+    max-height: 100%;
+
+    touch-action: pan-x;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .version-item {
+    flex: 0 0 160px;
+    scroll-snap-align: start;
+  }
+
+  .version-name {
+    padding: 8px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .prompt-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .prompt-input,
+  .generate-btn {
+    width: 100%;
+  }
+
+  .generate-btn {
+    min-width: 0;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .app {
+    padding: 12px;
+  }
+
+  .structure-box {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  /* extra safe: never force a small fixed height that clips content */
+  .versions-structure {
+    height: auto;
+    max-height: 50vh;
+  }
+
+  .versions-list {
+    padding: 0 12px 10px;
+  }
+}
