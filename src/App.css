@@ -37,7 +37,7 @@ body {
   justify-content: center;
   align-items: start;
 
-  max-width: 1400px;
+  max-width: 930px;
   margin: 0 auto;
   width: 100%;
 }
@@ -52,7 +52,7 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 2;
-  padding-right: 120px;
+  padding-right: 220px;
   padding-bottom: 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -173,7 +173,8 @@ body {
    ========================= */
 .auth-app,
 .history-app {
-  grid-template-columns: minmax(0, 980px);
+  grid-template-columns: minmax(0, 930px);
+  max-width: 930px;
 }
 
 .auth-app .header {
@@ -328,8 +329,34 @@ body {
 
 .history-structure {
   width: 100%;
-  max-width: 980px;
+  max-width: 930px;
   justify-self: center;
+}
+
+.history-image {
+  position: relative;
+}
+
+.history-card {
+  position: relative;
+}
+
+.history-save-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  border: none;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-size: 1rem;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.history-save-btn:hover {
+  background: rgba(0, 0, 0, 0.9);
 }
 
 .history-header {
@@ -369,9 +396,19 @@ body {
 }
 
 .history-grid {
+  --history-card-height: 340px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  grid-template-rows: repeat(2, var(--history-card-height));
+  grid-auto-rows: var(--history-card-height);
   gap: 16px;
+  width: 100%;
+  max-height: calc(var(--history-card-height) * 2 + 16px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 8px;
+  scrollbar-gutter: stable;
+  scroll-snap-type: y mandatory;
 }
 
 .history-card {
@@ -380,25 +417,45 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  scroll-snap-align: start;
+  cursor: pointer;
 }
 
 .history-image {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
   background: #141414;
+  overflow: hidden;
+}
+
+.history-image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--history-bg, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(10px);
+  transform: scale(1.08);
+  opacity: 0.85;
 }
 
 .history-image img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .history-meta {
-  padding: 12px;
+  padding: 14px 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  min-height: 120px;
+  padding-right: 54px;
 }
 
 .history-prompt {
@@ -408,12 +465,116 @@ body {
 
 .history-date,
 .history-user {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: #aaa;
+  line-height: 1.3;
+  word-break: break-word;
 }
 
 .status.error {
   color: #ff9a9a;
+}
+
+.history-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+
+.history-modal {
+  background: #1f1f1f;
+  border-radius: 20px;
+  width: min(960px, 100%);
+  max-height: 90vh;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 20px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.history-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid #444;
+  background: #141414;
+  color: #eee;
+  cursor: pointer;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+}
+
+.history-modal-close-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.history-modal-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #141414;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.history-modal-image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--history-bg);
+  background-size: cover;
+  background-position: center;
+  filter: blur(16px);
+  transform: scale(1.08);
+  opacity: 0.9;
+}
+
+.history-modal-image img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.history-modal-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 6px 6px 0;
+}
+
+.history-modal-meta .ghost-btn {
+  background: linear-gradient(135deg, #ffcc00, #ff9900);
+  color: #000;
+  border: none;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .history-modal {
+    grid-template-columns: 1fr;
+    max-height: 92vh;
+  }
 }
 
 /* Left / Main */
@@ -763,35 +924,22 @@ body {
     flex: 1 1 auto;
   }
 
-  /* versions become horizontal scroller */
   .versions-list {
-    flex-direction: row;
-    overflow-x: auto;
-    overflow-y: hidden;
-
-    gap: 12px;
-
-    padding: 0 24px 12px;
-    width: 100%;
-    max-height: 100%;
-
-    touch-action: pan-x;
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
+    padding: 0 12px 12px;
   }
 
-  .version-item {
-    flex: 0 0 160px;
-    scroll-snap-align: start;
-  }
-
-  .version-name {
-    padding: 8px;
-    font-size: 0.82rem;
+  .history-grid {
+    --history-card-height: 320px;
+    grid-template-columns: repeat(2, minmax(200px, 1fr));
   }
 }
 
 @media (max-width: 700px) {
+  .history-grid {
+    --history-card-height: 280px;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+
   .header h1 {
     font-size: 1.8rem;
   }

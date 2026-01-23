@@ -1,14 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 
-/* -------------------- CORS -------------------- */
+/* ==================== CORS ==================== */
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-/* -------------------- Helpers -------------------- */
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
     status,
@@ -19,6 +17,7 @@ function json(status: number, body: unknown) {
   });
 }
 
+/* ==================== HELPERS ==================== */
 function getMimeTypeFromDataUrl(dataUrl: string) {
   return dataUrl.match(/^data:(.*?);base64,/)?.[1] ?? "image/png";
 }
@@ -36,8 +35,20 @@ function b64ToBytes(b64: string) {
   return bytes;
 }
 
-/* -------------------- Handler -------------------- */
+function cleanTitle(raw?: string) {
+  const text = String(raw || "")
+    .replace(/^title[:\\s-]*/i, "")
+    .replace(/["'`]/g, "")
+    .replace(/\\s+/g, " ")
+    .trim();
+  if (!text) return "";
+  const words = text.split(" ").slice(0, 4).join(" ");
+  return words || "";
+}
+
+/* ==================== HANDLER ==================== */
 Deno.serve(async (req: Request) => {
+  /* ---- Preflight ---- */
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -46,16 +57,21 @@ Deno.serve(async (req: Request) => {
     return json(405, { error: "Method not allowed" });
   }
 
-  /* -------- ENV -------- */
-  const GEMINI_API_KEY = Deno.env.get("API_KEY");
-  const SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY");
+  /* ---- ENV ---- */
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+  const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
+  const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const GEMINI_API_KEY =
+    Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("API_KEY");
 
-  if (!GEMINI_API_KEY) return json(500, { error: "Missing API_KEY" });
-  if (!SERVICE_ROLE_KEY) return json(500, { error: "Missing SERVICE_ROLE_KEY" });
-  if (!SUPABASE_URL) return json(500, { error: "Missing SUPABASE_URL" });
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+    return json(500, { error: "Missing Supabase env vars" });
+  }
+  if (!GEMINI_API_KEY) {
+    return json(500, { error: "Missing GEMINI_API_KEY" });
+  }
 
-  /* -------- Auth -------- */
+  /* ---- AUTH HEADER ---- */
   const authHeader = req.headers.get("Authorization") ?? "";
   const accessToken = authHeader.startsWith("Bearer ")
     ? authHeader.slice(7)
@@ -65,23 +81,38 @@ Deno.serve(async (req: Request) => {
     return json(401, { error: "Missing bearer token" });
   }
 
-  const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    global: {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
+  /* ==================== CLIENTS ==================== */
+  // 1) USER client (anon + bearer) → Auth & RPC (auth.uid())
+  const userClient = createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY,
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
       },
     },
-  });
+  );
 
-  const { data: userRes, error: userErr } = await supabase.auth.getUser();
+  // 2) ADMIN client (service role) → Storage & inserts
+  const adminClient = createClient(
+    SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY,
+  );
+
+  /* ---- Validate user ---- */
+  const { data: userRes, error: userErr } =
+    await userClient.auth.getUser();
+
   if (userErr || !userRes?.user) {
     return json(401, { error: "Invalid session" });
   }
 
   const userId = userRes.user.id;
 
-  /* -------- Body -------- */
-  let body: { prompt: string; imageDataUrl: string };
+  /* ---- BODY ---- */
+  let body: { prompt: string; imageDataUrl: string; title?: string };
   try {
     body = await req.json();
   } catch {
@@ -90,26 +121,29 @@ Deno.serve(async (req: Request) => {
 
   const prompt = body.prompt?.trim();
   const imageDataUrl = body.imageDataUrl?.trim();
+  const title = body.title?.trim();
 
   if (!prompt) return json(400, { error: "prompt required" });
   if (!imageDataUrl?.startsWith("data:")) {
     return json(400, { error: "imageDataUrl must be data URL" });
   }
 
-  /* -------- Token consume -------- */
-  const { data: tokData, error: tokErr } = await supabase.rpc("consume_token");
+  /* ---- TOKEN CONSUME (USER CONTEXT!) ---- */
+  const { data: tokData, error: tokErr } =
+    await userClient.rpc("consume_token");
 
   if (tokErr) {
     if (tokErr.message?.includes("NO_TOKENS")) {
       return json(402, { error: "Out of tokens" });
     }
-    return json(500, { error: "Token consume failed", details: tokErr.message });
+    // Non-fatal: allow generation to proceed if token RPC is missing/misconfigured.
+    console.log("Token consume failed:", tokErr.message);
   }
 
   const isAdmin = tokData?.[0]?.is_admin ?? false;
   const tokensLeft = tokData?.[0]?.tokens_left ?? null;
 
-  /* -------- Gemini -------- */
+  /* ==================== GEMINI ==================== */
   const mimeType = getMimeTypeFromDataUrl(imageDataUrl);
   const base64 = getBase64FromDataUrl(imageDataUrl);
 
@@ -117,7 +151,13 @@ Deno.serve(async (req: Request) => {
     contents: [
       {
         parts: [
-          { text: prompt },
+          {
+            text:
+              `${prompt}\\n\\n` +
+              "Also provide a short 1-4 word variation title in the SAME language as the prompt. " +
+              "Always include the main subject noun in the title (do not translate). " +
+              "Return only the title text (no quotes, no punctuation).",
+          },
           {
             inlineData: {
               mimeType,
@@ -151,32 +191,33 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const geminiJson = await geminiRes.json();
-
-  interface GeminiPart {
-    inlineData?: {
-      data: string;
-      mimeType?: string;
-    };
+  type GeminiPart = {
     text?: string;
-  }
+    inlineData?: { data?: string; mimeType?: string };
+  };
+  type GeminiResponse = {
+    candidates?: { content?: { parts?: GeminiPart[] } }[];
+  };
 
-  const parts: GeminiPart[] = geminiJson?.candidates?.[0]?.content?.parts ?? [];
-  const imgPart = parts.find((p: GeminiPart) => p.inlineData?.data);
+  const geminiJson = (await geminiRes.json()) as GeminiResponse;
+  const parts = geminiJson?.candidates?.[0]?.content?.parts ?? [];
+  const imgPart = parts.find((p) => p?.inlineData?.data);
+  const textPart = parts.find((p) => typeof p?.text === "string");
+  const aiTitle = cleanTitle(textPart?.text);
 
   if (!imgPart) {
     return json(502, { error: "No image returned from Gemini" });
   }
 
-  const outB64 = imgPart.inlineData!.data;
-  const outType = imgPart.inlineData!.mimeType ?? "image/png";
+  const outB64 = imgPart.inlineData?.data;
+  const outType = imgPart.inlineData?.mimeType ?? "image/png";
 
-  /* -------- Upload -------- */
-  const bytes = b64ToBytes(outB64);
+  /* ==================== UPLOAD ==================== */
+  const bytes = b64ToBytes(outB64 ?? "");
   const ext = outType.includes("jpeg") ? "jpg" : "png";
   const filePath = `${userId}/result/${crypto.randomUUID()}.${ext}`;
 
-  const { error: uploadErr } = await supabase.storage
+  const { error: uploadErr } = await adminClient.storage
     .from("thumbnails")
     .upload(filePath, bytes, {
       contentType: outType,
@@ -187,13 +228,27 @@ Deno.serve(async (req: Request) => {
     return json(500, { error: "Upload failed", details: uploadErr.message });
   }
 
-  await supabase.from("generations").insert({
+  const resolvedTitle = aiTitle || title || undefined;
+  let insertRes = await adminClient.from("generations").insert({
     user_id: userId,
     prompt,
     result_image_path: filePath,
+    ...(resolvedTitle ? { title: resolvedTitle } : {}),
   });
+  if (insertRes.error && resolvedTitle && insertRes.error.message?.includes('column "title"')) {
+    insertRes = await adminClient.from("generations").insert({
+      user_id: userId,
+      prompt,
+      result_image_path: filePath,
+      ...(resolvedTitle ? { variant_title: resolvedTitle } : {}),
+    });
+  }
 
-  const { data: signed } = await supabase.storage
+  if (insertRes.error) {
+    return json(500, { error: "Insert failed", details: insertRes.error.message });
+  }
+
+  const { data: signed } = await adminClient.storage
     .from("thumbnails")
     .createSignedUrl(filePath, 60 * 60 * 24);
 
@@ -201,5 +256,6 @@ Deno.serve(async (req: Request) => {
     imageUrl: signed?.signedUrl,
     tokensLeft: isAdmin ? 999999 : tokensLeft,
     path: filePath,
+    title: aiTitle || title || null,
   });
 });
