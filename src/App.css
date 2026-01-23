@@ -411,6 +411,17 @@ body {
   scroll-snap-type: y mandatory;
 }
 
+.history-grid-empty {
+  max-height: none;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  padding-right: 0;
+  grid-template-rows: none;
+  grid-auto-rows: auto;
+  scroll-snap-type: none;
+}
+
 .history-card {
   background: #1f1f1f;
   border-radius: 16px;

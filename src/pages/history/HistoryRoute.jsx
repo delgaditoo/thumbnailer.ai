@@ -82,7 +82,7 @@ export default function HistoryRoute() {
         {!historyLoading && !historyItems.length && !historyError && (
           <div className="status">No variations yet.</div>
         )}
-        <div className="history-grid">
+        <div className={`history-grid ${historyItems.length ? "" : "history-grid-empty"}`}>
           {historyItems.map((item) => (
             <div className="history-card" key={item.id} onClick={() => setSelectedItem(item)}>
               <div
