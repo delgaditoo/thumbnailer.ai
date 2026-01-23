@@ -759,8 +759,8 @@ body {
   min-width: 0;
   width: fit-content;
   padding: 0 10px;
-  max-width: 96px;
-  font-size: 0.9rem;
+  max-width: 88px;
+  font-size: 0.85rem;
   border-radius: 8px;
   line-height: 1;
 }
@@ -899,10 +899,11 @@ body {
     justify-content: flex-end;
     align-items: center;
     flex-wrap: nowrap;
+    max-width: 60%;
   }
 
   .header h1 {
-    font-size: 2rem;
+    font-size: 1.6rem;
   }
 
   .main-structure,
@@ -936,7 +937,26 @@ body {
   }
 
   .versions-list {
-    padding: 0 12px 12px;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 12px;
+    padding: 0 16px 12px;
+    width: 100%;
+    max-height: 100%;
+    touch-action: pan-x;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .version-item {
+    flex: 0 0 160px;
+    scroll-snap-align: start;
+  }
+
+  .version-name {
+    padding: 8px;
+    font-size: 0.82rem;
   }
 
   .history-grid {
@@ -945,14 +965,35 @@ body {
   }
 }
 
+@media (max-width: 1100px) {
+  .signout-btn {
+    height: 30px;
+    padding: 0 8px;
+    max-width: 72px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+  }
+}
+
 @media (max-width: 700px) {
+  .header {
+    gap: 8px;
+  }
+
+  .header-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 6px;
+    max-width: none;
+  }
+
   .history-grid {
     --history-card-height: 280px;
     grid-template-columns: repeat(1, minmax(0, 1fr));
   }
 
   .header h1 {
-    font-size: 1.8rem;
+    font-size: 1.4rem;
   }
 
   .icon-btn {
@@ -962,10 +1003,10 @@ body {
   }
 
   .token-badge {
-    height: 30px;
-    padding: 0 8px;
-    font-size: 0.8rem;
-    border-radius: 8px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 0.72rem;
+    border-radius: 6px;
   }
 
   .token-badge svg {
@@ -974,12 +1015,13 @@ body {
   }
 
   .signout-btn {
-    height: 30px;
+    height: 28px;
     width: fit-content;
     padding: 0 6px;
-    max-width: 88px;
-    font-size: 0.8rem;
-    border-radius: 7px;
+    max-width: 78px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    min-width: 0;
   }
 
   .prompt-section {
