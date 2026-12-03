@@ -1,16 +1,56 @@
-# React + Vite
+# thumbnailer.ai
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Generate and iterate on YouTube-style thumbnails from a prompt and a reference image.**
 
-Currently, two official plugins are available:
+Live demo: **[thumbnailerai.vercel.app](https://thumbnailerai.vercel.app)**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+<!-- TODO: add a screenshot or short GIF of the editor here: ![thumbnailer.ai demo](docs/demo.gif) -->
 
-## React Compiler
+## What it does
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Upload a reference image, describe the thumbnail you want, and get a generated image back.
+- Every generation gets a short auto-generated title (in the same language as your prompt) and is saved as a version, so you can compare and go back.
+- Per-user history, sign-up / login / password reset, and a simple token budget per account.
 
-## Expanding the ESLint configuration
+## How it works
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```
+React (Vite) SPA  ──▶  Supabase Auth (JWT)
+       │
+       └──▶  Supabase Edge Function `generate`  ──▶  Gemini 2.5 Flash Image
+       └──▶  Supabase Edge Function `history`   ──▶  Postgres + Storage
+```
+
+- **Frontend:** React 19, React Router, state split into small hooks (`useGenerationState`, `useVersionsState`, `useHistoryState`, `useTokensState`).
+- **Backend:** two Deno edge functions on Supabase. `generate` validates the user's JWT, sends prompt + image to Gemini, and stores the result; `history` returns a user's past generations.
+- **Hosting:** Vercel (SPA rewrites in `vercel.json`).
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env   # then fill in the values below
+npm run dev
+```
+
+| Variable | What it is |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Your Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Supabase anon key |
+| `VITE_FUNCTION_GENERATE_URL` | URL of the deployed `generate` edge function |
+| `VITE_FUNCTION_HISTORY_URL` | URL of the deployed `history` edge function |
+
+Edge functions need `GEMINI_API_KEY` set as a Supabase secret:
+
+```bash
+supabase secrets set GEMINI_API_KEY=...
+supabase functions deploy generate
+supabase functions deploy history
+```
+
+## Roadmap
+
+- [ ] Side-by-side version compare
+- [ ] Text-overlay editor on top of generated images
+- [ ] Server-side token accounting (currently client-side)
+
